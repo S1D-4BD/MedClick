@@ -147,7 +147,7 @@ def reserve_appointment(driver, wait, availabilities):
     if close_buttons:
         js_click(driver, close_buttons[0])
         print("plage deja prise relancer la recherche")
-        return
+        return False
 
     reserve_button = wait.until(
         EC.presence_of_element_located(
@@ -156,22 +156,25 @@ def reserve_appointment(driver, wait, availabilities):
     )
     js_click(driver, reserve_button)
     print("RESERVE")
+    return True
 
 
 def main():
-    args = parse_args()
-    driver = webdriver.Chrome()
-    try:
-        driver.get("https://accesrendezvous.telussante.com/#/")
-        wait = WebDriverWait(driver, 10)
-        fill_initial_form(driver, wait, args)
+    while True:
+        args = parse_args()
+        driver = webdriver.Chrome()
+        try:
+            driver.get("https://accesrendezvous.telussante.com/#/")
+            wait = WebDriverWait(driver, 10)
+            fill_initial_form(driver, wait, args)
 
-        time.sleep(5)
-        availabilities = find_appointment(driver, wait, args.postal_code)
-        reserve_appointment(driver, wait, availabilities)
-        input("Appuyez sur Entrée pour fermer...")
-    finally:
-        driver.quit()
+            time.sleep(5)
+            availabilities = find_appointment(driver, wait, args.postal_code)
+            if reserve_appointment(driver, wait, availabilities):
+                input("Appuyez sur Entrée pour fermer...")
+                return
+        finally:
+            driver.quit()
 
 if __name__ == "__main__":
     main()

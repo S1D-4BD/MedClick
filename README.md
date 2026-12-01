@@ -1,5 +1,11 @@
+![Release](https://img.shields.io/github/v/release/S1D-4BD/MedClick?include_prereleases)
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![Interface](https://img.shields.io/badge/Interface-CLI-4EAA25?logo=gnubash&logoColor=white)
+![Stars](https://img.shields.io/github/stars/S1D-4BD/MedClick?style=social)
+
 # MedClick
 
+Automatic tool for medical appointments in Montreal
 
 ## using a profile (JSON)
 
@@ -29,6 +35,9 @@ To add a profile, write a json as `profiles/name.json` following the structure :
 ```sh
 python3 lib/medclick.py samia --postal-code "H1H1H1"
 ```
+
+If an appointment is already taken, the script closes the browser and restarts
+the search with a new browser and the same command-line arguments.
 
 
 ## Old CLI
