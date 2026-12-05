@@ -19,7 +19,7 @@ python -m playwright install chromium
 Run the Playwright version with a profile:
 
 ```sh
-python lib/medclick_playwright.py samia
+python lib/medclick.py samia
 ```
 
 The script attempts to book the first available appointment. It reports a
