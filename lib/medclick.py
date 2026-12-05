@@ -6,11 +6,7 @@ import re
 import time
 from pathlib import Path
 
-from selenium import webdriver
-from selenium.common.exceptions import TimeoutException
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
+from playwright.sync_api import expect, sync_playwright
 
 
 PROFILES_DIR = Path(__file__).resolve().parent.parent / "profiles"
@@ -70,14 +66,16 @@ def parse_args(argv=None):
     ]
     if missing:
         parser.error(f"arguments required: {', '.join(missing)}")
+    if args.gender not in ("homme", "femme"):
+        parser.error("gender must be 'homme' or 'femme'")
     return args
 
 
-def js_click(driver, element):
-    driver.execute_script("arguments[0].click();", element)
+def js_click(element):
+    element.evaluate("(element) => element.click()")
 
 
-def fill_initial_form(driver, wait, args):
+def fill_initial_form(args, page):
     form_fields = (
         ("firstName", args.first_name),
         ("lastName", args.last_name),
@@ -87,94 +85,92 @@ def fill_initial_form(driver, wait, args):
         ("mobilePhone", args.mobile_phone),
     )
     for name, value in form_fields:
-        element = wait.until(EC.presence_of_element_located((By.NAME, name)))
-        element.send_keys(value)
+        element = page.locator(f"[name='{name}']")
+        element.fill(value)
 
     gender_label = "Homme" if args.gender == "homme" else "Femme"
-    gender = wait.until(
-        EC.presence_of_element_located((By.XPATH, f"//span[text()='{gender_label}']"))
-    )
-    js_click(driver, gender)
+    gender = page.locator(f"//span[text()='{gender_label}']")
+    js_click(gender)
 
     for xpath in (
         "//span[text()='Français']",
         "//input[@name='radioCommPref' and @value='sms']",
-        "//input[@type='checkbox']",
-        "//button[contains(text(), 'Continuer')]",
+        "//input[@name='consent' and @type='checkbox']",
     ):
-        element = wait.until(EC.presence_of_element_located((By.XPATH, xpath)))
-        js_click(driver, element)
+        element = page.locator(xpath)
+        js_click(element)
+
+    page.get_by_role("button", name="Continuer", exact=True).click()
 
 
-def find_appointment(driver, wait, postal_code):
-    postal_input = wait.until(EC.presence_of_element_located((By.NAME, "postalCode")))
-    postal_input.clear()
-    postal_input.send_keys(postal_code)
+def find_appointment(page, postal_code):
+    postal_input = page.locator("[name='postalCode']")
+    postal_input.fill(postal_code)
 
     while True:
-        search_button = wait.until(
-            EC.presence_of_element_located(
-                (By.XPATH, "//button[contains(text(), 'Rechercher')]")
-            )
-        )
-        js_click(driver, search_button)
+        search_button = page.locator("//button[contains(text(), 'Rechercher')]")
+        search_button.click()
         print(f"Recherche TIME = - {time.strftime('%H:%M:%S')}")
 
-        try:
-            WebDriverWait(driver, 20).until(
-                EC.invisibility_of_element_located((By.CSS_SELECTOR, ".el-loading-mask"))
-            )
-        except TimeoutException:
-            pass
-        time.sleep(1.5)
+        loading_masks = page.locator(".el-loading-mask:visible")
+        loading_masks.first.wait_for(state="visible", timeout=20000)
+        expect(loading_masks).to_have_count(0, timeout=180000)
 
-        availabilities = driver.find_elements(By.CLASS_NAME, "availability")
+        errors = page.locator("svg[aria-labelledby='icon-alert-error icon-alert-error-desc']:visible")
+        if errors.count() > 0:
+            raise RuntimeError("Le site a affiché une erreur pendant la recherche.")
+
+        availabilities = page.locator(".availability:visible").all()
         if availabilities:
             print(f"RDV TROUVE {len(availabilities)} disponible")
             for availability in availabilities:
-                print("   ", availability.text.replace("\n", " - "))
+                print("   ", availability.inner_text().replace("\n", " - "))
             return availabilities
 
         print("vide")
-        time.sleep(0.5)
+        page.wait_for_timeout(500)
 
 
-def reserve_appointment(driver, wait, availabilities):
-    js_click(driver, availabilities[0])
-    time.sleep(2)
+def reserve_appointment(page, availabilities):
+    availabilities[0].click()
 
-    close_buttons = driver.find_elements(By.XPATH, "//button[contains(text(), 'Fermer')]")
-    if close_buttons:
-        js_click(driver, close_buttons[0])
+    unavailable = page.get_by_role("dialog").filter(
+        has_text="La disponibilité que vous avez choisie n'est plus disponible"
+    ).locator("visible=true")
+    reserve_button = page.locator("button[data-test-id='book-appt-btn']:visible")
+    unavailable.or_(reserve_button).first.wait_for(state="visible", timeout=30000)
+
+    if unavailable.first.is_visible():
+        close_button = unavailable.first.get_by_role("button", name="Fermer", exact=True)
+        close_button.click()
         print("plage deja prise relancer la recherche")
         return False
 
-    reserve_button = wait.until(
-        EC.presence_of_element_located(
-            (By.XPATH, "//button[@data-test-id='book-appt-btn']")
-        )
-    )
-    js_click(driver, reserve_button)
-    print("RESERVE")
+    reserve_button.click()
+    page.wait_for_url("**/#/confirmation", timeout=30000)
+    print("RENDEZ-VOUS CONFIRMÉ")
     return True
 
 
 def main():
-    while True:
-        args = parse_args()
-        driver = webdriver.Chrome()
-        try:
-            driver.get("https://accesrendezvous.telussante.com/#/")
-            wait = WebDriverWait(driver, 10)
-            fill_initial_form(driver, wait, args)
+    args = parse_args()
 
-            time.sleep(5)
-            availabilities = find_appointment(driver, wait, args.postal_code)
-            if reserve_appointment(driver, wait, availabilities):
-                input("Appuyez sur Entrée pour fermer...")
-                return
-        finally:
-            driver.quit()
+    with sync_playwright() as pw:
+        while True:
+            browser = pw.chromium.launch(headless=False)
+            try:
+                page = browser.new_page()
+                page.goto("https://accesrendezvous.telussante.com/#/")
+                fill_initial_form(args, page)
+
+                availabilities = find_appointment(page, args.postal_code)
+
+                if reserve_appointment(page, availabilities):
+                    input("Appuyez sur Entrée pour fermer...")
+                    return
+            finally:
+                browser.close()
+
 
 if __name__ == "__main__":
     main()

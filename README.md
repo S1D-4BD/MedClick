@@ -7,6 +7,25 @@
 
 Automatic tool for medical appointments in Montreal
 
+## Playwright version
+
+Install the dependencies and Chromium in your virtual environment:
+
+```sh
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+```
+
+Run the Playwright version with a profile:
+
+```sh
+python lib/medclick_playwright.py samia
+```
+
+The script attempts to book the first available appointment. It reports a
+confirmation only after the site opens its confirmation page. If the site does
+not show the expected loading or booking state, the script stops with an error.
+
 ## using a profile (JSON)
 
 Must be saved under `profiles/`

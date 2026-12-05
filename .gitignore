@@ -5,3 +5,5 @@ __pycache__/
 profiles/*.json
 !profiles/*.json.example
 test_retry.py
+test_medclick_playwright.py
+text.txt
