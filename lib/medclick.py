@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import random
 import re
 import time
 from pathlib import Path
@@ -10,6 +11,12 @@ from playwright.sync_api import expect, sync_playwright
 
 
 PROFILES_DIR = Path(__file__).resolve().parent.parent / "profiles"
+USER_AGENTS = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+)
 PROFILE_FIELDS = (
     "first_name",
     "last_name",
@@ -33,7 +40,7 @@ def parse_args(argv=None):
     parser.add_argument("--mobile-phone", help="Mobile phone")
     parser.add_argument("--postal-code", help="Postal code without space")
     parser.add_argument("--gender", help="Genre", choices=["homme", "femme"])
-    args = parser.parse_args(argv)
+    args = parser.parse_args(argv) ## le namespace qui permet d'acceder aux variables
 
     if args.profile:
         if not re.fullmatch(r"[A-Za-z0-9_-]+", args.profile):
@@ -103,11 +110,12 @@ def fill_initial_form(args, page):
     page.get_by_role("button", name="Continuer", exact=True).click()
 
 
-def find_appointment(page, postal_code):
+def find_appointment(page, postal_code, stop_event):
     postal_input = page.locator("[name='postalCode']")
     postal_input.fill(postal_code)
 
-    while True:
+    #while True:
+    while not stop_event.is_set():
         search_button = page.locator("//button[contains(text(), 'Rechercher')]")
         search_button.click()
         print(f"Recherche TIME = - {time.strftime('%H:%M:%S')}")
@@ -129,9 +137,13 @@ def find_appointment(page, postal_code):
 
         print("vide")
         page.wait_for_timeout(500)
+        
+    return None
 
 
-def reserve_appointment(page, availabilities):
+def reserve_appointment(page, availabilities,stop_event):
+    if stop_event.is_set():
+        return False
     availabilities[0].click()
 
     unavailable = page.get_by_role("dialog").filter(
@@ -145,32 +157,44 @@ def reserve_appointment(page, availabilities):
         close_button.click()
         print("plage deja prise relancer la recherche")
         return False
-
+    
+    if stop_event.is_set():
+        return False
     reserve_button.click()
     page.wait_for_url("**/#/confirmation", timeout=30000)
     print("RENDEZ-VOUS CONFIRMÉ")
     return True
 
 
-def main():
-    args = parse_args()
-
+def main(args, stop_event):
     with sync_playwright() as pw:
-        while True:
-            browser = pw.chromium.launch(headless=False)
+        while not stop_event.is_set():
+
+            browser = pw.chromium.launch(headless=True)
+
+            #########################
             try:
-                page = browser.new_page()
+                user_agent = random.choice(USER_AGENTS)
+                context = browser.new_context(user_agent=user_agent)
+                page = context.new_page()
+
                 page.goto("https://accesrendezvous.telussante.com/#/")
                 fill_initial_form(args, page)
 
-                availabilities = find_appointment(page, args.postal_code)
+                availabilities = find_appointment(page, args.postal_code, stop_event)
 
-                if reserve_appointment(page, availabilities):
-                    input("Appuyez sur Entrée pour fermer...")
-                    return
+                if stop_event.is_set():
+                    return False
+                if reserve_appointment(page, availabilities, stop_event):
+                    return True
             finally:
                 browser.close()
+            #########################
+    return False
 
 
 if __name__ == "__main__":
-    main()
+    from threading import Event
+
+    args = parse_args()
+    main(args, Event())
