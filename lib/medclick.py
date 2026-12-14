@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import random
 import re
 import time
 from pathlib import Path
@@ -10,6 +11,12 @@ from playwright.sync_api import expect, sync_playwright
 
 
 PROFILES_DIR = Path(__file__).resolve().parent.parent / "profiles"
+USER_AGENTS = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+)
 PROFILE_FIELDS = (
     "first_name",
     "last_name",
@@ -33,7 +40,7 @@ def parse_args(argv=None):
     parser.add_argument("--mobile-phone", help="Mobile phone")
     parser.add_argument("--postal-code", help="Postal code without space")
     parser.add_argument("--gender", help="Genre", choices=["homme", "femme"])
-    args = parser.parse_args(argv)
+    args = parser.parse_args(argv) ## le namespace qui permet d'acceder aux variables
 
     if args.profile:
         if not re.fullmatch(r"[A-Za-z0-9_-]+", args.profile):
@@ -152,25 +159,27 @@ def reserve_appointment(page, availabilities):
     return True
 
 
-def main():
-    args = parse_args()
+def main(args):
+    #args = parse_args() 
 
     with sync_playwright() as pw:
         while True:
             browser = pw.chromium.launch(headless=False)
             try:
-                page = browser.new_page()
+                user_agent = random.choice(USER_AGENTS)
+                context = browser.new_context(user_agent=user_agent)
+                page = context.new_page()
                 page.goto("https://accesrendezvous.telussante.com/#/")
                 fill_initial_form(args, page)
 
                 availabilities = find_appointment(page, args.postal_code)
 
-                if reserve_appointment(page, availabilities):
-                    input("Appuyez sur Entrée pour fermer...")
-                    return
+                if reserve_appointment(page, availabilities): 
+                    return True
             finally:
                 browser.close()
 
 
 if __name__ == "__main__":
+    args = parse_args() ## mtn main recoit les args de l'exterieur
     main()
