@@ -164,7 +164,7 @@ def main(args):
 
     with sync_playwright() as pw:
         while True:
-            browser = pw.chromium.launch(headless=False)
+            browser = pw.chromium.launch(headless=True)
             try:
                 user_agent = random.choice(USER_AGENTS)
                 context = browser.new_context(user_agent=user_agent)

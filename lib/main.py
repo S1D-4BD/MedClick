@@ -1,6 +1,7 @@
 from nicegui import ui, run
 from argparse import Namespace
 from medclick import main as medclick_main
+import os
 
 
 ui.colors(primary="#8D34F2")
@@ -87,4 +88,5 @@ with ui.column().classes("w-full items-center gap-6 p-8"):
     waiting.set_visibility(False)
 
 
-ui.run()
+#ui.run()
+ui.run(host="0.0.0.0",port=int(os.getenv("PORT", 8080)),reload=False) # render stuff
