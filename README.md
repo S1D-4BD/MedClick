@@ -1,11 +1,20 @@
 ![Release](https://img.shields.io/github/v/release/S1D-4BD/MedClick?include_prereleases)
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
-![Interface](https://img.shields.io/badge/Interface-CLI-4EAA25?logo=gnubash&logoColor=white)
+![Interface](https://img.shields.io/badge/Interface-GUI%20%2B%20CLI-4EAA25)
+[![Render](https://img.shields.io/badge/Deployed%20on-Render-46E3B7?logo=render&logoColor=white)](https://medclick-pdgy.onrender.com)
 ![Stars](https://img.shields.io/github/stars/S1D-4BD/MedClick?style=social)
 
 # MedClick
 
 Automatic tool for medical appointments in Montreal
+
+## GUI version
+
+Visit the [MedClick website](https://medclick-pdgy.onrender.com) on phone or PC to search for appointments (includes a dark mode)
+
+### Mobile preview
+
+<img src="./mobile_preview.png" alt="MedClick mobile interface" width="300">
 
 ## Playwright version
 
