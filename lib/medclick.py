@@ -110,11 +110,12 @@ def fill_initial_form(args, page):
     page.get_by_role("button", name="Continuer", exact=True).click()
 
 
-def find_appointment(page, postal_code):
+def find_appointment(page, postal_code, stop_event):
     postal_input = page.locator("[name='postalCode']")
     postal_input.fill(postal_code)
 
-    while True:
+    #while True:
+    while not stop_event.is_set():
         search_button = page.locator("//button[contains(text(), 'Rechercher')]")
         search_button.click()
         print(f"Recherche TIME = - {time.strftime('%H:%M:%S')}")
@@ -136,9 +137,13 @@ def find_appointment(page, postal_code):
 
         print("vide")
         page.wait_for_timeout(500)
+        
+    return None
 
 
-def reserve_appointment(page, availabilities):
+def reserve_appointment(page, availabilities,stop_event):
+    if stop_event.is_set():
+        return False
     availabilities[0].click()
 
     unavailable = page.get_by_role("dialog").filter(
@@ -152,34 +157,44 @@ def reserve_appointment(page, availabilities):
         close_button.click()
         print("plage deja prise relancer la recherche")
         return False
-
+    
+    if stop_event.is_set():
+        return False
     reserve_button.click()
     page.wait_for_url("**/#/confirmation", timeout=30000)
     print("RENDEZ-VOUS CONFIRMÉ")
     return True
 
 
-def main(args):
-    #args = parse_args() 
-
+def main(args, stop_event):
     with sync_playwright() as pw:
-        while True:
+        while not stop_event.is_set():
+
             browser = pw.chromium.launch(headless=True)
+
+            #########################
             try:
                 user_agent = random.choice(USER_AGENTS)
                 context = browser.new_context(user_agent=user_agent)
                 page = context.new_page()
+
                 page.goto("https://accesrendezvous.telussante.com/#/")
                 fill_initial_form(args, page)
 
-                availabilities = find_appointment(page, args.postal_code)
+                availabilities = find_appointment(page, args.postal_code, stop_event)
 
-                if reserve_appointment(page, availabilities): 
+                if stop_event.is_set():
+                    return False
+                if reserve_appointment(page, availabilities, stop_event):
                     return True
             finally:
                 browser.close()
+            #########################
+    return False
 
 
 if __name__ == "__main__":
-    args = parse_args() ## mtn main recoit les args de l'exterieur
-    main()
+    from threading import Event
+
+    args = parse_args()
+    main(args, Event())
