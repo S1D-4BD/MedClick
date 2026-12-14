@@ -14,6 +14,9 @@ def home():
     ui.colors(primary="#8D34F2")
     #ui.query("body").style("background-color: #F4F7F9")
     dark = ui.dark_mode(value=False)
+    ui.input.default_classes("bg-[#F4F4F5] dark:bg-[#27272A] rounded-full")
+    ###
+
     def cancel():
         stop_event.set()
         status.set_text("Cancelling search...")
@@ -84,8 +87,8 @@ def home():
 
 
             #with ui.grid(columns=2).classes("w-full gap-4"):
-            with ui.grid().classes("w-full grid-cols-1 sm:grid-cols-2 gap-4"):
-                first_name = ui.input("First name").props("outlined rounded dense ")
+            with ui.grid().classes("w-full grid-cols-1 sm:grid-cols-2 gap-4 "):
+                first_name = ui.input("First name").props("outlined rounded dense  ")
                 last_name = ui.input("Last name").props("outlined rounded dense ")
                 hin = ui.input("Health Insurance number").props("outlined rounded dense")
                 hin_sequence = ui.input("Sequence Number").props("outlined rounded dense ")
