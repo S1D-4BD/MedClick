@@ -2,6 +2,7 @@ from nicegui import ui, run
 from argparse import Namespace
 from medclick import main as medclick_main
 from threading import Event
+from pathlib import Path
 import os
 
 
@@ -105,7 +106,7 @@ def home():
 
         #with ui.card().classes("w-full max-w-xl items-center p-10") as waiting:
         with ui.card().classes("w-full max-w-xl items-center p-4 sm:p-10") as waiting:
-            spinner = ui.image("lib/loader.svg").classes("w-40")
+            spinner = ui.image(Path(__file__).parent / "loader.svg").classes("w-40") ## fcking annoying
             status = ui.label("Searching for an appointment...").classes( "text-2xl text-[#32174B]")
             log = ui.log().classes("w-full h-48 bg-gray-100 rounded-lg p-4")
 
