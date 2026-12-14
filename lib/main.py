@@ -129,4 +129,4 @@ def home():
 
 
 #ui.run()
-ui.run(host="0.0.0.0",port=int(os.getenv("PORT", 8080)),reload=True) # render stuff
+ui.run(host="0.0.0.0",port=int(os.getenv("PORT", 8080)),reload=False) # render stuff
