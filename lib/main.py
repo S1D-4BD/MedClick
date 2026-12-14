@@ -12,7 +12,8 @@ def home():
     stop_event = Event()
 
     ui.colors(primary="#8D34F2")
-    ui.query("body").style("background-color: #F4F7F9")
+    #ui.query("body").style("background-color: #F4F7F9")
+    dark = ui.dark_mode(value=False)
     def cancel():
         stop_event.set()
         status.set_text("Cancelling search...")
@@ -66,23 +67,33 @@ def home():
 
 
     #with ui.column().classes("w-full items-center gap-6 p-8"):
-    with ui.column().classes("w-full items-center gap-4 p-2 sm:p-8"):
-        ui.label("MedClick").classes("text-5xl text-[#32174B]")
-        #with ui.card().classes("w-full max-w-xl p-8") as form:
-        with ui.card().classes("w-full max-w-xl p-4 sm:p-8") as form:
+    #with ui.column().classes("w-full items-center gap-4 p-2 sm:p-8"):
 
-            ui.label("medical information").classes("text-2xl")
+    with ui.row().classes("w-full justify-end"):
+        ui.button(
+            icon="dark_mode",
+            on_click=dark.toggle
+        ).props("flat round").bind_icon_from(dark, "value",
+            backward=lambda value: "light_mode" if value else "dark_mode"
+        )        
+    with ui.column().classes("w-full min-h-[85vh] items-center justify-center gap-4 p-2 sm:p-8"):
+        ui.label("MedClick").classes("text-5xl text-[#8D34F2]")
+        #ui.separator()
+        #with ui.card().classes("w-full max-w-xl p-8") as form:
+        with ui.card().classes("w-full max-w-xl p-4 sm:p-8 rounded-4xl").props("flat bordered") as form:
+
 
             #with ui.grid(columns=2).classes("w-full gap-4"):
             with ui.grid().classes("w-full grid-cols-1 sm:grid-cols-2 gap-4"):
-                first_name = ui.input("First name").props("outlined dense")
-                last_name = ui.input("Last name").props("outlined dense")
-                hin = ui.input("Health Insurance number").props("outlined dense")
-                hin_sequence = ui.input("Sequence Number").props("outlined dense")
-                email = ui.input("Email").props("outlined dense")
-                mobile_phone = ui.input("Mobile phone").props("outlined dense")
-                postal_code = ui.input("Postal code").props("outlined dense")
-                gender = ui.radio(["femme", "homme"]).props("inline")
+                first_name = ui.input("First name").props("outlined rounded dense ")
+                last_name = ui.input("Last name").props("outlined rounded dense ")
+                hin = ui.input("Health Insurance number").props("outlined rounded dense")
+                hin_sequence = ui.input("Sequence Number").props("outlined rounded dense ")
+                email = ui.input("Email").props("outlined rounded dense ")
+                mobile_phone = ui.input("Mobile phone").props("outlined rounded dense ")
+                postal_code = ui.input("Postal code").props("outlined rounded dense ")
+                #gender = ui.radio(["femme", "homme"]).props("inline").classes("w-full gender-options")
+                gender = ui.toggle(["femme", "homme"]).classes("w-full").props("spread unelevated rounded no-caps")
 
             ui.separator()
 
@@ -100,7 +111,7 @@ def home():
                     postal_code=postal_code.value,
                     gender=gender.value
                 )
-            ).classes("w-full")
+            ).classes("w-full").props("unelevated rounded no-caps")
             #.bind_enabled_from(consent, "value")
 
 
@@ -118,4 +129,4 @@ def home():
 
 
 #ui.run()
-ui.run(host="0.0.0.0",port=int(os.getenv("PORT", 8080)),reload=False) # render stuff
+ui.run(host="0.0.0.0",port=int(os.getenv("PORT", 8080)),reload=True) # render stuff
