@@ -2,6 +2,7 @@ from nicegui import ui, run
 from argparse import Namespace
 from medclick import main as medclick_main
 from threading import Event
+from queue import Queue, Empty
 from pathlib import Path
 import os
 
@@ -10,12 +11,20 @@ import os
 def home():
 
     stop_event = Event()
+    messages=Queue() ############# pour les logs
 
     ui.colors(primary="#8D34F2")
     #ui.query("body").style("background-color: #F4F7F9")
     dark = ui.dark_mode(value=False)
     ui.input.default_classes("bg-[#F4F4F5] dark:bg-[#27272A] rounded-full")
     ###
+    def update_logs():
+        while True:
+            try:
+                message = messages.get_nowait()
+                log.push(message)
+            except Empty:
+                break
 
     def cancel():
         stop_event.set()
@@ -45,7 +54,7 @@ def home():
         log.push("Do not exit this page, the search is in progress...")
 
         try:
-            result = await run.io_bound(medclick_main, args, stop_event)
+            result = await run.io_bound(medclick_main, args, stop_event,messages)
 
             if result:
                 status.set_text("Appointment confirmed")
@@ -121,14 +130,18 @@ def home():
         #with ui.card().classes("w-full max-w-xl items-center p-10") as waiting:
         with ui.card().classes("w-full max-w-xl items-center p-4 sm:p-10") as waiting:
             spinner = ui.image(Path(__file__).parent / "loader.svg").classes("w-40") ## fcking annoying
-            status = ui.label("Searching for an appointment...").classes( "text-2xl text-[#32174B]")
-            log = ui.log().classes("w-full h-48 bg-gray-100 rounded-lg p-4")
-
+            status = ui.label("Searching for an appointment...").classes( "text-2xl text-[#8D34F2]")
+            log = ui.log(max_lines=100).classes(
+                "w-full h-48 rounded-2xl p-4 "
+                "bg-[#F4F4F5] dark:bg-[#27272A] "
+                "text-gray-700 dark:text-gray-300"
+            )
             cancel_button= ui.button(
                 "Cancel",
                 on_click=cancel
             ).props("outline color=negative")
         waiting.set_visibility(False)
+        ui.timer(0.2, update_logs)
 
 
 #ui.run()

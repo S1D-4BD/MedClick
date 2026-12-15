@@ -110,7 +110,7 @@ def fill_initial_form(args, page):
     page.get_by_role("button", name="Continuer", exact=True).click()
 
 
-def find_appointment(page, postal_code, stop_event):
+def find_appointment(page, postal_code, stop_event,messages):
     postal_input = page.locator("[name='postalCode']")
     postal_input.fill(postal_code)
 
@@ -119,6 +119,7 @@ def find_appointment(page, postal_code, stop_event):
         search_button = page.locator("//button[contains(text(), 'Rechercher')]")
         search_button.click()
         print(f"Recherche TIME = - {time.strftime('%H:%M:%S')}")
+        messages.put(f"[{time.strftime('%H:%M:%S')}] still searching for appointments...")
 
         loading_masks = page.locator(".el-loading-mask:visible")
         loading_masks.first.wait_for(state="visible", timeout=20000)
@@ -131,17 +132,19 @@ def find_appointment(page, postal_code, stop_event):
         availabilities = page.locator(".availability:visible").all()
         if availabilities:
             print(f"RDV TROUVE {len(availabilities)} disponible")
+            messages.put(f"{len(availabilities)} appointment(s) found!")
             for availability in availabilities:
                 print("   ", availability.inner_text().replace("\n", " - "))
             return availabilities
 
         print("vide")
+        messages.put("No appointment available")
         page.wait_for_timeout(500)
         
     return None
 
 
-def reserve_appointment(page, availabilities,stop_event):
+def reserve_appointment(page, availabilities,stop_event,messages):
     if stop_event.is_set():
         return False
     availabilities[0].click()
@@ -166,7 +169,9 @@ def reserve_appointment(page, availabilities,stop_event):
     return True
 
 
-def main(args, stop_event):
+def main(args, stop_event,messages):
+    messages.put("starting appointments search engine...")
+
     with sync_playwright() as pw:
         while not stop_event.is_set():
 
@@ -181,11 +186,11 @@ def main(args, stop_event):
                 page.goto("https://accesrendezvous.telussante.com/#/")
                 fill_initial_form(args, page)
 
-                availabilities = find_appointment(page, args.postal_code, stop_event)
+                availabilities = find_appointment(page, args.postal_code, stop_event, messages)
 
                 if stop_event.is_set():
                     return False
-                if reserve_appointment(page, availabilities, stop_event):
+                if reserve_appointment(page, availabilities, stop_event,messages):
                     return True
             finally:
                 browser.close()
@@ -196,5 +201,9 @@ def main(args, stop_event):
 if __name__ == "__main__":
     from threading import Event
 
+    class ConsoleMessages:
+        def put(self, message):
+            print(message)
+
     args = parse_args()
-    main(args, Event())
+    main(args, Event(),ConsoleMessages())
