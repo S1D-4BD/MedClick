@@ -4,6 +4,7 @@ from medclick import main as medclick_main
 from threading import Event
 from queue import Queue, Empty
 from pathlib import Path
+import logging
 import os
 
 
@@ -69,8 +70,9 @@ def home():
                 status.set_text("Search finished without confirmation")
 
         except Exception:
+            logging.exception("Appointment search failed")
             status.set_text("An error occurred")
-            log.push("Search failed")
+            log.push("Search failed. Check the server logs for details.")
 
         finally:
             spinner.set_visibility(False)
@@ -145,4 +147,4 @@ def home():
 
 
 #ui.run()
-ui.run(host="0.0.0.0",port=int(os.getenv("PORT", 8080)),reload=False) # render stuff
+ui.run(host="0.0.0.0",port=int(os.getenv("PORT", 8080)),reload=False, favicon='') # render stuff
